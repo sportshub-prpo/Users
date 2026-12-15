@@ -16,7 +16,7 @@ ADR-0001 gives the `users` service (port `8085`, database `users_db`) user profi
    - Anyone may register as `STUDENT` or `TRAINER`.
    - `MANAGER` is never accepted from a request. It is granted only in Keycloak.
 4. **No role switching in v1.** The role is set once at registration. `PATCH /users/me` does not accept `role`. Switching later would need the users service to update Keycloak too, so that the role in tokens matches.
-5. **A public view for lookups by id.** `GET /users/{userId}` returns `PublicUser` (id, name, role) without the email. The email is only in `GET /users/me` and in `GET /users/{userId}/notification-settings` (for `notifications`).
+5. **A public view for lookups by id.** `GET /users/{userId}` returns `PublicUser` (id, name, role) without the email. The email is only in `GET /users/me` and in `GET /users/{userId}/contact` (for `notifications`; path and field names agreed with its owner).
 6. **Lost updates.** The entity's `@Version` is sent as an `ETag`. `PATCH /users/me` requires `If-Match`: missing → `428`, stale → `412`.
 7. **Errors.** RFC 9457 Problem Details (`application/problem+json`). Validation errors → `422` with an `errors` list.
 8. **Contract location.** `users-api/src/main/openapi/openapi.yaml`, the same as `reservations`, so the generator configuration can be shared. This differs from the `openapi/openapi.yaml` path in ADR-0001.

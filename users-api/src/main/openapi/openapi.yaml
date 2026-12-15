@@ -132,13 +132,13 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
-  /users/{userId}/notification-settings:
+  /users/{userId}/contact:
     parameters:
       - $ref: '#/components/parameters/UserId'
     get:
       tags: [users]
-      operationId: getNotificationSettings
-      summary: Get a user's notification settings
+      operationId: getUserContact
+      summary: Get a user's contact details
       description: Used by the notifications service to decide where to send alerts.
       responses:
         '200':
@@ -146,7 +146,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/NotificationSettings'
+                $ref: '#/components/schemas/UserContact'
         '401':
           $ref: '#/components/responses/NotAuthenticated'
         '404':
@@ -204,7 +204,7 @@ components:
 
     User:
       type: object
-      required: [id, email, firstName, lastName, role, emailEnabled, inAppEnabled, createdAt]
+      required: [id, email, firstName, lastName, role, emailNotificationsEnabled, inAppNotificationsEnabled, createdAt]
       properties:
         id:
           type: string
@@ -219,10 +219,10 @@ components:
           $ref: '#/components/schemas/Name'
         role:
           $ref: '#/components/schemas/Role'
-        emailEnabled:
+        emailNotificationsEnabled:
           type: boolean
           example: true
-        inAppEnabled:
+        inAppNotificationsEnabled:
           type: boolean
           example: true
         createdAt:
@@ -272,23 +272,23 @@ components:
           $ref: '#/components/schemas/Name'
         lastName:
           $ref: '#/components/schemas/Name'
-        emailEnabled:
+        emailNotificationsEnabled:
           type: boolean
-        inAppEnabled:
+        inAppNotificationsEnabled:
           type: boolean
 
-    NotificationSettings:
+    UserContact:
       type: object
-      required: [userId, email, emailEnabled, inAppEnabled]
+      required: [id, email, emailNotificationsEnabled, inAppNotificationsEnabled]
       properties:
-        userId:
+        id:
           type: string
           format: uuid
         email:
           $ref: '#/components/schemas/Email'
-        emailEnabled:
+        emailNotificationsEnabled:
           type: boolean
-        inAppEnabled:
+        inAppNotificationsEnabled:
           type: boolean
 
     Problem:
