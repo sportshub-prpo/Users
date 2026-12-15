@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>sporthub</groupId>
+        <artifactId>users-service</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>users-api</artifactId>
+
+    <dependencies>
+        <!-- compile scope (default): API code may import and call the services -->
+        <dependency>
+            <groupId>sporthub</groupId>
+            <artifactId>users-services</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <!-- runtime scope: present when the app runs, but API code can't import it -->
+        <dependency>
+            <groupId>sporthub</groupId>
+            <artifactId>users-persistence</artifactId>
+            <version>${project.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+    </dependencies>
+</project>
