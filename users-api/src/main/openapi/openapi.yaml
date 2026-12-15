@@ -1,0 +1,374 @@
+openapi: 3.1.0
+info:
+  title: SportHub Users Service
+  version: 1.0.0
+  description: |
+    User profiles, roles and notification channel settings for Sports Hub.
+    Login is handled by Keycloak (OIDC/JWT); this service has no login endpoints.
+  contact:
+    name: Kristjan (users owner)
+    url: https://github.com/sportshub-prpo/Users
+servers:
+  - url: http://localhost:8085/v1
+    description: Local
+tags:
+  - name: users
+    description: User profiles and settings
+security:
+  - bearerAuth: []
+
+paths:
+  /users:
+    post:
+      tags: [users]
+      operationId: createUser
+      summary: Register a user profile
+      description: |
+        Creates the profile for a newly registered user. The role can be STUDENT or TRAINER;
+        MANAGER is granted only in Keycloak and is rejected with 422.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewUser'
+      responses:
+        '201':
+          description: Profile created
+          headers:
+            Location:
+              description: URI of the new user
+              schema:
+                type: string
+                format: uri
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/NotAuthenticated'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Invalid'
+
+  /users/me:
+    get:
+      tags: [users]
+      operationId: getMe
+      summary: Get my profile
+      description: Returns the caller's own profile. The ETag is needed to update it.
+      responses:
+        '200':
+          description: The caller's profile
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/NotAuthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [users]
+      operationId: updateMe
+      summary: Update my profile
+      description: |
+        Partial update: fields that are left out stay unchanged. The role cannot be changed.
+        Requires If-Match with the ETag from GET /users/me.
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdate'
+      responses:
+        '200':
+          description: Profile updated
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/NotAuthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/Invalid'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+
+  /users/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    get:
+      tags: [users]
+      operationId: getUser
+      summary: Get a user's public profile
+      description: Public view of any user (no email), e.g. for showing a trainer.
+      responses:
+        '200':
+          description: Public profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicUser'
+        '401':
+          $ref: '#/components/responses/NotAuthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /users/{userId}/notification-settings:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    get:
+      tags: [users]
+      operationId: getNotificationSettings
+      summary: Get a user's notification settings
+      description: Used by the notifications service to decide where to send alerts.
+      responses:
+        '200':
+          description: Email and channel settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationSettings'
+        '401':
+          $ref: '#/components/responses/NotAuthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  headers:
+    ETag:
+      description: Current version of the resource; send it back in If-Match.
+      schema:
+        type: string
+        example: '"3"'
+
+  parameters:
+    UserId:
+      name: userId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    IfMatch:
+      name: If-Match
+      in: header
+      # Not required here so the service itself can answer 428 when it is missing.
+      required: false
+      description: ETag from GET /users/me. Missing → 428, stale → 412.
+      schema:
+        type: string
+        example: '"3"'
+
+  schemas:
+    Role:
+      type: string
+      enum: [STUDENT, TRAINER, MANAGER]
+    SignupRole:
+      type: string
+      description: Roles a user may choose at registration. MANAGER is granted only in Keycloak.
+      enum: [STUDENT, TRAINER]
+    Email:
+      type: string
+      format: email
+      maxLength: 254
+      example: ana.novak@student.si
+    Name:
+      type: string
+      minLength: 1
+      maxLength: 80
+
+    User:
+      type: object
+      required: [id, email, firstName, lastName, role, emailEnabled, inAppEnabled, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+          example: 3f2a9c1e-7b4d-4c2a-9e8f-1a2b3c4d5e6f
+        email:
+          $ref: '#/components/schemas/Email'
+        firstName:
+          $ref: '#/components/schemas/Name'
+        lastName:
+          $ref: '#/components/schemas/Name'
+        role:
+          $ref: '#/components/schemas/Role'
+        emailEnabled:
+          type: boolean
+          example: true
+        inAppEnabled:
+          type: boolean
+          example: true
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+          example: '2026-12-15T10:00:00Z'
+
+    PublicUser:
+      type: object
+      required: [id, firstName, lastName, role]
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        firstName:
+          $ref: '#/components/schemas/Name'
+        lastName:
+          $ref: '#/components/schemas/Name'
+        role:
+          $ref: '#/components/schemas/Role'
+
+    NewUser:
+      type: object
+      additionalProperties: false
+      required: [email, firstName, lastName, role]
+      properties:
+        email:
+          $ref: '#/components/schemas/Email'
+        firstName:
+          $ref: '#/components/schemas/Name'
+        lastName:
+          $ref: '#/components/schemas/Name'
+        role:
+          $ref: '#/components/schemas/SignupRole'
+
+    UserUpdate:
+      type: object
+      description: Every field is optional; a missing field stays unchanged. The role cannot be changed.
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        email:
+          $ref: '#/components/schemas/Email'
+        firstName:
+          $ref: '#/components/schemas/Name'
+        lastName:
+          $ref: '#/components/schemas/Name'
+        emailEnabled:
+          type: boolean
+        inAppEnabled:
+          type: boolean
+
+    NotificationSettings:
+      type: object
+      required: [userId, email, emailEnabled, inAppEnabled]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        email:
+          $ref: '#/components/schemas/Email'
+        emailEnabled:
+          type: boolean
+        inAppEnabled:
+          type: boolean
+
+    Problem:
+      type: object
+      description: RFC 9457 Problem Details.
+      additionalProperties: true
+      required: [title, status]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          default: about:blank
+        title:
+          type: string
+          example: Not Found
+        status:
+          type: integer
+          example: 404
+        detail:
+          type: string
+          example: User 3f2a9c1e-7b4d-4c2a-9e8f-1a2b3c4d5e6f does not exist
+        instance:
+          type: string
+          format: uri-reference
+
+    ValidationProblem:
+      description: Problem Details with every validation error at once.
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          required: [errors]
+          properties:
+            errors:
+              type: array
+              items:
+                type: object
+                required: [pointer, detail]
+                properties:
+                  pointer:
+                    type: string
+                    description: JSON Pointer to the invalid field
+                    example: /email
+                  detail:
+                    type: string
+                    example: must be a valid email address
+
+  responses:
+    NotAuthenticated:
+      description: Missing or invalid access token
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: User not found
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: Email already in use, or the profile was changed at the same time
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Invalid:
+      description: Request body is invalid
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ValidationProblem'
+    PreconditionFailed:
+      description: If-Match does not match the current version
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    PreconditionRequired:
+      description: If-Match header is missing
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
