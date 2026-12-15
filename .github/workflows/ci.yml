@@ -1,0 +1,31 @@
+# Builds and tests the users service on every pull request to main
+# and on every push to main. Branch protection requires this check to pass.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Least privilege: the job only needs to read the code.
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      # 1. Download the repository's code onto the runner
+      - uses: actions/checkout@v4
+
+      # 2. Install Java 25 (Temurin) and cache ~/.m2 between runs
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+
+      # 3. Same command as locally: generate, compile, test, package.
+      #    -B = batch mode: no prompts, no progress bars in the log.
+      - run: ./mvnw -B verify
