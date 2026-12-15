@@ -29,7 +29,7 @@ Contract-first, OpenAPI 3.1: [`users-api/src/main/openapi/openapi.yaml`](users-a
 | GET | `/users/me` | Your own profile, with `ETag` |
 | PATCH | `/users/me` | Change your profile; requires `If-Match` |
 | GET | `/users/{userId}` | Public view of a user (no email) |
-| GET | `/users/{userId}/notification-settings` | Email and channel settings, for `notifications` |
+| GET | `/users/{userId}/contact` | Email and notification channels, for `notifications` |
 
 Errors use RFC 9457 Problem Details (`application/problem+json`).
 
