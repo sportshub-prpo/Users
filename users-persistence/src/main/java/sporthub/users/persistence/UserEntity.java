@@ -29,7 +29,7 @@ public class UserEntity {
     private boolean emailNotificationsEnabled;
 
     @Column(name = "in_app_notifications_enabled", nullable = false)
-    private boolean inAppNotifiactionsEnabled;
+    private boolean inAppNotificationsEnabled;
 
     @Column(name = "created_at", nullable = false)
     private OffsetDateTime createdAt;
@@ -87,12 +87,12 @@ public class UserEntity {
         this.emailNotificationsEnabled = emailNotificationsEnabled;
     }
 
-    public boolean InAppNotificationEnabled() {
-        return inAppNotifiactionsEnabled;
+    public boolean isInAppNotificationsEnabled() {
+        return  inAppNotificationsEnabled;
     }
 
-    public void setInAppNotificationsEnabled(boolean inAppNotifiactionsEnabled) {
-        this.inAppNotifiactionsEnabled = inAppNotifiactionsEnabled;
+    public void setInAppNotificationsEnabled(boolean inAppNotificationsEnabled) {
+        this.inAppNotificationsEnabled = inAppNotificationsEnabled;
     }
 
     public OffsetDateTime getCreatedAt() {

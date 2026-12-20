@@ -18,10 +18,10 @@
             <artifactId>users-services</artifactId>
             <version>${project.version}</version>
         </dependency>
-                <!-- JPA / Hibernate: maps Java classes (entities) to tables -->
+        <!-- JPA / Hibernate maps Java classes (entities) to tables; Panache adds ready-made repository methods -->
         <dependency>
             <groupId>io.quarkus</groupId>
-            <artifactId>quarkus-hibernate-orm</artifactId>
+            <artifactId>quarkus-hibernate-orm-panache</artifactId>
         </dependency>
         <!-- PostgreSQL driver: lets Java talk to the database -->
         <dependency>
@@ -48,7 +48,6 @@
             <plugin>
                 <groupId>io.smallrye</groupId>
                 <artifactId>jandex-maven-plugin</artifactId>
-                <version>3.5.0</version>
                 <executions>
                     <execution>
                         <id>make-index</id>
