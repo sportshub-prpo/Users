@@ -24,6 +24,7 @@ ADR-0001 gives the `users` service (port `8085`, database `users_db`) user profi
    - `persistence` implements a repository interface defined in `services`.
    - `api` depends on `persistence` only at runtime scope, so API code cannot use entities.
 10. **Keycloak setup.** The users owner prepares the Keycloak realm (roles, clients, test users) and the compose file. Each service adds token checking (`quarkus-oidc`) itself.
+11. **No email change in v1.** The email is set once at registration. `PATCH /users/me` does not accept `email`, because this service cannot verify a new address, and a change made only here would no longer match the email in Keycloak. Changing it later would need to go through Keycloak, which can verify the address.
 
 ## Consequences
 
