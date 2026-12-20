@@ -43,8 +43,8 @@ public class JpaUserRepository implements UserRepository{
             switch (e.getConstraintName()){
                 case "app_user_email_uq": throw new EmailTakenException(user.email());
                 case "app_user_pkey": throw new ProfileExistsException(user.id());
+                case null, default: throw e;
             }
-            throw e;
         }
         return UserEntityMapper.toDomain(repository.findById(user.id()));
     }
