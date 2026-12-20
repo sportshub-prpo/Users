@@ -79,7 +79,7 @@ paths:
       operationId: updateMe
       summary: Update my profile
       description: |
-        Partial update: fields that are left out stay unchanged. The role cannot be changed.
+        Partial update: fields that are left out stay unchanged. The email and role cannot be changed.
         Requires If-Match with the ETag from GET /users/me.
       parameters:
         - $ref: '#/components/parameters/IfMatch'
@@ -262,12 +262,10 @@ components:
 
     UserUpdate:
       type: object
-      description: Every field is optional; a missing field stays unchanged. The role cannot be changed.
+      description: Every field is optional; a missing field stays unchanged. The email and role cannot be changed.
       additionalProperties: false
       minProperties: 1
       properties:
-        email:
-          $ref: '#/components/schemas/Email'
         firstName:
           $ref: '#/components/schemas/Name'
         lastName:
