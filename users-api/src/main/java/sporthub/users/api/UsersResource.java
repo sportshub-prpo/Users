@@ -10,11 +10,13 @@ import sporthub.users.api.dto.NewUser;
 import sporthub.users.api.dto.PublicUser;
 import sporthub.users.api.dto.UserContact;
 import sporthub.users.api.dto.UserUpdate;
+import sporthub.users.api.errors.MissingIfMatchException;
 import sporthub.users.api.generated.UsersApi;
 import sporthub.users.services.Role;
 import sporthub.users.services.User;
 import sporthub.users.services.UserChanges;
 import sporthub.users.services.UserService;
+import sporthub.users.services.exceptions.VersionMismatchException;
 
 
 public class UsersResource implements UsersApi {
@@ -59,11 +61,23 @@ public class UsersResource implements UsersApi {
 
     @Override
     public Response updateMe(@Valid @NotNull UserUpdate userUpdate, String ifMatch) {
+        if (ifMatch == null) {
+            throw new MissingIfMatchException();
+        }
+        ifMatch = ifMatch.replace("\"", "");
+        long longIfMatch;
+        try{
+            longIfMatch =  Long.valueOf(ifMatch);
+        } catch(NumberFormatException e){
+            throw new VersionMismatchException(currentUser.id());
+        }
         User user = userService.update(
             currentUser.id(),
-            Long.valueOf(ifMatch), 
+            longIfMatch, 
             new UserChanges(userUpdate.getFirstName(), userUpdate.getLastName(), userUpdate.getEmailNotificationsEnabled(), userUpdate.getInAppNotificationsEnabled())
         );
-        return Response.ok(user).build();
+        return Response.ok(UserDtoMapper.toUserDto(user))
+            .tag(String.valueOf(user.version()))
+            .build();
     }
 }

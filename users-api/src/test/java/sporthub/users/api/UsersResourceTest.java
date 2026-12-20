@@ -115,6 +115,87 @@ class UsersResourceTest {
                 .body("status", equalTo(409));
     }
 
+    // ---- PATCH /users/me ----
+
+    @Test
+    void updateChangesOnlyWhatWasSent() {
+        registerMe();
+
+        given().contentType("application/json").header("If-Match", "\"0\"")
+                .body("""
+                        {"firstName": "Anja", "emailNotificationsEnabled": false}
+                        """)
+                .when().patch("/v1/users/me")
+                .then().statusCode(200)
+                .header("ETag", "\"1\"")
+                .body("firstName", equalTo("Anja"))
+                .body("lastName", equalTo("Novak"))
+                .body("emailNotificationsEnabled", equalTo(false))
+                .body("inAppNotificationsEnabled", equalTo(true));
+    }
+
+    @Test
+    void oldETagGives412() {
+        registerMe();
+        rename("\"0\"").then().statusCode(200);
+
+        rename("\"0\"").then().statusCode(412)
+                .contentType("application/problem+json")
+                .body("status", equalTo(412));
+    }
+
+    @Test
+    void missingIfMatchGives428() {
+        registerMe();
+
+        given().contentType("application/json")
+                .body("""
+                        {"firstName": "Anja"}
+                        """)
+                .when().patch("/v1/users/me")
+                .then().statusCode(428)
+                .contentType("application/problem+json")
+                .body("status", equalTo(428));
+    }
+
+    @Test
+    void ifMatchThatIsNotANumberGives412() {
+        registerMe();
+
+        rename("\"abc\"").then().statusCode(412);
+    }
+
+    @Test
+    void emailCannotBeChanged() {
+        registerMe();
+
+        given().contentType("application/json").header("If-Match", "\"0\"")
+                .body("""
+                        {"email": "new@sporthub.si"}
+                        """)
+                .when().patch("/v1/users/me")
+                .then().statusCode(422)
+                .body("errors.pointer", hasItem("/email"));
+    }
+
+    @Test
+    void emptyFirstNameInUpdateGives422() {
+        registerMe();
+
+        given().contentType("application/json").header("If-Match", "\"0\"")
+                .body("""
+                        {"firstName": ""}
+                        """)
+                .when().patch("/v1/users/me")
+                .then().statusCode(422)
+                .body("errors.pointer", hasItem("/firstName"));
+    }
+
+    @Test
+    void updateBeforeRegisteringGives404() {
+        rename("\"0\"").then().statusCode(404);
+    }
+
     // ---- invalid request bodies ----
 
     @Test
@@ -166,6 +247,18 @@ class UsersResourceTest {
     }
 
     // ---- helpers ----
+
+    private User registerMe() {
+        return userService.register(me, me + "@sporthub.si", "Ana", "Novak", Role.TRAINER);
+    }
+
+    private io.restassured.response.Response rename(String ifMatch) {
+        return given().contentType("application/json").header("If-Match", ifMatch)
+                .body("""
+                        {"firstName": "Anja"}
+                        """)
+                .when().patch("/v1/users/me");
+    }
 
     private static String newUser(String email, String role) {
         return """
