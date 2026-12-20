@@ -1,7 +1,7 @@
 package sporthub.users.api;
 
+import java.net.URI;
 import java.util.UUID;
-
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -11,28 +11,40 @@ import sporthub.users.api.dto.PublicUser;
 import sporthub.users.api.dto.UserContact;
 import sporthub.users.api.dto.UserUpdate;
 import sporthub.users.api.generated.UsersApi;
+import sporthub.users.services.Role;
+import sporthub.users.services.User;
+import sporthub.users.services.UserChanges;
 import sporthub.users.services.UserService;
 
 
 public class UsersResource implements UsersApi {
 
     private final UserService userService;
+    private final CurrentUser currentUser;
 
     @Inject
-    public UsersResource(UserService userService) {
+    public UsersResource(UserService userService, CurrentUser currentUser) {
         this.userService = userService;
+        this.currentUser = currentUser;
     }
     
     @Override
     public Response createUser(@Valid @NotNull NewUser newUser) {
-        return Response.status(501).build();        
+        User user = userService.register(currentUser.id(), newUser.getEmail(), newUser.getFirstName(), newUser.getLastName(), Role.valueOf(newUser.getRole().name()));     
+        return Response.created(URI.create("users/" + user.id()))
+            .tag(String.valueOf(user.version()))
+            .entity(UserDtoMapper.toUserDto(user))
+            .build();
     }
 
     @Override
     public Response getMe() {
-        return Response.status(501).build();        
+        User user = userService.get(currentUser.id());
+        return Response.ok(UserDtoMapper.toUserDto(user))
+            .tag(String.valueOf(user.version()))
+            .build();
     }
-    
+
     @Override
     public Response getUser(UUID userId) {
         PublicUser publicUser = UserDtoMapper.toPublicUser(userService.get(userId));
@@ -47,6 +59,11 @@ public class UsersResource implements UsersApi {
 
     @Override
     public Response updateMe(@Valid @NotNull UserUpdate userUpdate, String ifMatch) {
-        return Response.status(501).build();
+        User user = userService.update(
+            currentUser.id(),
+            Long.valueOf(ifMatch), 
+            new UserChanges(userUpdate.getFirstName(), userUpdate.getLastName(), userUpdate.getEmailNotificationsEnabled(), userUpdate.getInAppNotificationsEnabled())
+        );
+        return Response.ok(user).build();
     }
 }

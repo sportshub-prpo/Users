@@ -22,4 +22,17 @@ final class UserDtoMapper{
             user.inAppNotificationsEnabled()
         );
     }
+
+    static sporthub.users.api.dto.User toUserDto(User user){
+        return new sporthub.users.api.dto.User(
+            user.id(),
+            user.email(),
+            user.firstName(),
+            user.lastName(),
+            sporthub.users.api.dto.Role.valueOf(user.role().name()),
+            user.emailNotificationsEnabled(),
+            user.inAppNotificationsEnabled(),
+            user.createdAt()
+        );
+    }
 }
