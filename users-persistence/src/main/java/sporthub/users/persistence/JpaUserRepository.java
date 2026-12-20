@@ -3,10 +3,15 @@ package sporthub.users.persistence;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.hibernate.exception.ConstraintViolationException;
+
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.persistence.OptimisticLockException;
 import sporthub.users.services.User;
 import sporthub.users.services.UserRepository;
+import sporthub.users.services.exceptions.EmailTakenException;
+import sporthub.users.services.exceptions.ProfileExistsException;
 
 @ApplicationScoped
 public class JpaUserRepository implements UserRepository{
@@ -31,7 +36,16 @@ public class JpaUserRepository implements UserRepository{
     @Override
     public User insert(User user) {
         UserEntity entity = UserEntityMapper.toEntity(user);
-        repository.persistAndFlush(entity);
+        try{
+            repository.persistAndFlush(entity);
+        }
+        catch (ConstraintViolationException e){
+            switch (e.getConstraintName()){
+                case "app_user_email_uq": throw new EmailTakenException(user.email());
+                case "app_user_pkey": throw new ProfileExistsException(user.id());
+            }
+            throw e;
+        }
         return UserEntityMapper.toDomain(repository.findById(user.id()));
     }
 
@@ -43,8 +57,13 @@ public class JpaUserRepository implements UserRepository{
         entity.setLastName(changes.lastName()); 
         entity.setEmailNotificationsEnabled(changes.emailNotificationsEnabled());
         entity.setInAppNotificationsEnabled(changes.inAppNotificationsEnabled());
+        try{
+            repository.flush();
+        }
+        catch (OptimisticLockException e){
+            throw new sporthub.users.services.exceptions.ConcurrentUpdateException(changes.id());
+        }
 
-        repository.flush();
         return UserEntityMapper.toDomain(entity);
     }
     
