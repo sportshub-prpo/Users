@@ -192,6 +192,18 @@ class UsersResourceTest {
     }
 
     @Test
+    void emptyUpdateGives422() {
+        registerMe();
+
+        given().contentType("application/json").header("If-Match", "\"0\"")
+                .body("{}")
+                .when().patch("/v1/users/me")
+                .then().statusCode(422)
+                .contentType("application/problem+json")
+                .body("errors.pointer", hasItem(""));
+    }
+
+    @Test
     void updateBeforeRegisteringGives404() {
         rename("\"0\"").then().statusCode(404);
     }

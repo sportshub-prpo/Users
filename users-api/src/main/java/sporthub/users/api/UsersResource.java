@@ -10,6 +10,7 @@ import sporthub.users.api.dto.NewUser;
 import sporthub.users.api.dto.PublicUser;
 import sporthub.users.api.dto.UserContact;
 import sporthub.users.api.dto.UserUpdate;
+import sporthub.users.api.errors.EmptyUpdateException;
 import sporthub.users.api.errors.MissingIfMatchException;
 import sporthub.users.api.generated.UsersApi;
 import sporthub.users.services.Role;
@@ -61,6 +62,12 @@ public class UsersResource implements UsersApi {
 
     @Override
     public Response updateMe(@Valid @NotNull UserUpdate userUpdate, String ifMatch) {
+        if (userUpdate.getFirstName() == null 
+            && userUpdate.getLastName() == null
+            && userUpdate.getEmailNotificationsEnabled() == null 
+            && userUpdate.getInAppNotificationsEnabled() == null) {
+                throw new EmptyUpdateException();
+            }
         if (ifMatch == null) {
             throw new MissingIfMatchException();
         }
